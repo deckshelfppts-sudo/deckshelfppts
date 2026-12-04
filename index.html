@@ -126,6 +126,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
 </div>
 </div>
 <div class="box"><h2>Order summary</h2><ul class="sum" id="sum"></ul>
+<div style="display:grid;gap:6px;padding-top:12px;border-top:1px solid var(--line)"><label>Promo code<span style="display:flex;gap:8px"><input id="promo" autocomplete="off" placeholder="Enter code" style="flex:1;text-transform:uppercase"><button class="btn ghost" id="promoBtn" type="button">Apply</button></span></label><div class="note" id="promoMsg" role="status"></div></div>
+<div class="note" id="discRow" hidden style="display:flex;justify-content:space-between"><span id="discLbl"></span><span id="discAmt"></span></div>
 <div class="tot"><span>Total</span><span id="total"></span></div>
 <button class="btn" id="payBtn" type="submit">Pay now</button></div>
 </form>
@@ -231,13 +233,38 @@ async function sendOrder(payload){
  }catch(e){fail()}
 }
 let orderId="";
+let promo=null;
+const curTotal=()=>promo?promo.total:total();
+const serverItems=()=>cart.map(i=>({id:i.id,name:i.name,qty:i.qty,custom:!!i.custom,slides:i.slides||parseInt(i.note)||0,rush:i.rush!==undefined?i.rush:/rush/.test(i.note||"")}));
+function showTotals(){
+ $("#total").textContent=money(curTotal());$("#payAmt").textContent=money(curTotal());
+ $("#payBtn").textContent="Pay "+money(curTotal());
+ $("#discRow").hidden=!promo;
+ if(promo){$("#discLbl").textContent="Promo "+promo.code;$("#discAmt").textContent="\u2212"+money(promo.discount)}
+}
+function clearPromo(msg){promo=null;$("#promoMsg").textContent=msg||"";$("#promoMsg").style.color="";showTotals()}
+async function applyPromoCode(){
+ const code=$("#promo").value.trim();
+ if(!code){return clearPromo("Enter a promo code first.")}
+ const b=$("#promoBtn");b.disabled=true;b.textContent="Checking…";
+ try{
+  const r=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:serverItems(),promo:code,preview:true})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Could not check the code.");
+  promo={code:d.code,discount:d.discount,total:d.total};showTotals();
+  $("#promoMsg").textContent="Code applied. You save "+money(d.discount)+".";$("#promoMsg").style.color="var(--ok)";
+ }catch(x){clearPromo(x.message||"Could not check the code.");$("#promoMsg").style.color="var(--err)"}
+ b.disabled=false;b.textContent="Apply";
+}
+$("#promoBtn").addEventListener("click",applyPromoCode);
+$("#promo").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyPromoCode()}});
+$("#promo").addEventListener("input",()=>{if(promo)clearPromo()});
 function makeQR(){
  orderId="DS-"+Date.now().toString(36).toUpperCase().slice(-6);
- $("#payAmt").textContent=money(total());
-}
+ }
 function toCheckout(){
  if(!cart.length)return;
- closeCart();lines("#sum","#total");makeQR();$("#payBtn").textContent="Pay "+money(total());$("#e2").textContent="";show("checkout");
+ closeCart();lines("#sum","#total");makeQR();$("#promo").value="";clearPromo();$("#e2").textContent="";show("checkout");
 }
 const luhn=n=>{let s=0,d=false;for(let i=n.length-1;i>=0;i--){let x=+n[i];if(d){x*=2;if(x>9)x-=9}s+=x;d=!d}return s%10===0};
 function mark(el,bad){el.classList.toggle("invalid",bad);return bad}
@@ -259,14 +286,14 @@ $("#form").addEventListener("submit",async e=>{
  const fail=m=>{$("#e2").textContent=m;reset()};
  $("#e2").textContent="";btn.disabled=true;btn.textContent="Opening payment…";
  const customer={name:$("#name").value.trim(),email:$("#email").value.trim(),phone:$("#phone").value.trim()};
- const items=cart.map(i=>({id:i.id,name:i.name,qty:i.qty,custom:!!i.custom,slides:i.slides||parseInt(i.note)||0,rush:i.rush!==undefined?i.rush:/rush/.test(i.note||"")}));
- const amountText=money(total());
+ const items=serverItems(),promoCode=promo?promo.code:"";
  let order;
  try{
-  const r=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,customer,orderId})});
+  const r=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,customer,orderId,promo:promoCode})});
   order=await r.json();
   if(!r.ok)throw new Error(order.error||"Could not start the payment.");
  }catch(x){return fail(x.message||"Could not start the payment. Please try again.")}
+ const amountText=money(order.amount/100);
  if(!window.Razorpay)return fail("The payment window could not load. Check your internet and try again.");
  const rzp=new Razorpay({
   key:order.keyId,amount:order.amount,currency:order.currency,order_id:order.orderId,
@@ -282,9 +309,9 @@ $("#form").addEventListener("submit",async e=>{
     if(!v.ok||!vj.verified)throw new Error("not verified");
    }catch(x){return fail("We could not confirm your payment automatically. Please contact us and quote Payment ID "+resp.razorpay_payment_id)}
    $("#oid").textContent=orderId;$("#oem").textContent=customer.email;
-   lines("#dsum","#dtot");
-   const msg=["New PAID order "+orderId,"Name: "+customer.name,"Email: "+customer.email,"Phone: "+customer.phone,"Razorpay Payment ID: "+resp.razorpay_payment_id,""].concat(cart.map(i=>"- "+i.name+" ("+(i.note||"")+") x"+i.qty+" = "+money(i.price*i.qty)+(i.desc?" | Details: "+i.desc:"")),["","Total paid: "+amountText]).join("\n");
-   const payload={_subject:"New PAID order "+orderId,orderId:orderId,name:customer.name,email:customer.email,phone:customer.phone,paymentId:resp.razorpay_payment_id,total:amountText,details:msg};
+   lines("#dsum","#dtot");$("#dtot").textContent=amountText;
+   const msg=["New PAID order "+orderId,"Name: "+customer.name,"Email: "+customer.email,"Phone: "+customer.phone,"Razorpay Payment ID: "+resp.razorpay_payment_id].concat(order.promo?["Promo code: "+order.promo+" (-"+money(order.discount)+")"]:[],[""]).concat(cart.map(i=>"- "+i.name+" ("+(i.note||"")+") x"+i.qty+" = "+money(i.price*i.qty)+(i.desc?" | Details: "+i.desc:"")),["","Total paid: "+amountText]).join("\n");
+   const payload={_subject:"New PAID order "+orderId,orderId:orderId,name:customer.name,email:customer.email,phone:customer.phone,paymentId:resp.razorpay_payment_id,promo:order.promo||"",total:amountText,details:msg};
    $("#waLink").href="https://wa.me/"+ORDER_WHATSAPP+"?text="+encodeURIComponent(msg);
    $("#mailLink").href="mailto:"+ORDER_EMAIL+"?subject="+encodeURIComponent("New PAID order "+orderId)+"&body="+encodeURIComponent(msg);
    cart=[];save();renderCart();$("#form").reset();reset();
