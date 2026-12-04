@@ -1,4 +1,4 @@
 module.exports = {
-  "WELCOME10": { flat: 10 },
-  "FLAT20": { percent: 20, minOrder: 150 },
+  "WELCOME10": { percent: 10 },
+  "FLAT20": { flat: 20, minOrder: 150 },
 };
