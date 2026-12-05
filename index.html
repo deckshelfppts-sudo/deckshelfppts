@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DECKSHELF – Order PowerPoint presentations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1f4;--surface:#fff;--ink:#14213d;--mute:#5a667d;--line:#d6dce6;--accent:#2f4bff;--accent-ink:#fff;--mark:#ffb703;--ok:#0f8a5f;--err:#c62f3b;
+:root{--bg:#f6f8fb;--surface:#ffffff;--ink:#0f1b2d;--mute:#5b6b82;--line:#e2e8f0;--accent:#1d4ed8;--accent-ink:#ffffff;--mark:#f59e0b;--ok:#047857;--err:#b91c1c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1424;--surface:#161f35;--ink:#e9edf7;--mute:#9aa6bf;--line:#2a3652;--accent:#7b8cff;--accent-ink:#0d1424;--mark:#ffc933;--ok:#3ccf97;--err:#ff7b86;color-scheme:dark}}
@@ -105,6 +107,26 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
 .ord .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--ink);color:var(--bg)}
 .ord ul{margin:0;padding-left:18px;font-size:14px}
+/* Professional light theme */
+body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.logo,.price,.thumb b,.contact h3{font-family:"Inter",system-ui,sans-serif}
+h1,h2,h3{letter-spacing:-.025em;font-weight:700}
+.hero{padding:56px 0 28px}
+.hero h1{font-weight:800;max-width:18ch}
+.hero p{font-size:18px;line-height:1.6}
+header{box-shadow:0 1px 2px rgba(15,27,45,.04)}
+.logo{font-weight:800;letter-spacing:-.02em}
+input,select{background:var(--surface)}
+.thumb{border-bottom:1px solid var(--line)}
+.card{box-shadow:0 1px 2px rgba(15,27,45,.04);transition:box-shadow .2s,border-color .2s}
+.card:hover{box-shadow:0 8px 24px rgba(15,27,45,.08);border-color:#cbd5e1}
+.box{box-shadow:0 1px 2px rgba(15,27,45,.04)}
+.btn{font-weight:600;transition:background .15s,box-shadow .15s}
+.btn:hover:not(:disabled){background:#1e40af;box-shadow:0 2px 8px rgba(29,78,216,.25)}
+.btn.ghost:hover:not(:disabled){background:var(--bg);box-shadow:none}
+.custom{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 20px rgba(15,27,45,.06)}
+.custom p{color:var(--mute);opacity:1}
+.custom .panel{background:var(--bg);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -219,14 +241,14 @@ const ORDER_ENDPOINT="https://formspree.io/f/mnpvajvk"; // Formspree form URL
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"₹"+Math.round(n).toLocaleString("en-IN");
 const PRODUCTS=[
-{id:"p1",name:"Startup pitch deck",cat:"Business",slides:18,price:19,bg:"#14213d",fg:"#ffb703"},
-{id:"p2",name:"Quarterly review",cat:"Business",slides:24,price:15,bg:"#2f4bff",fg:"#ffffff"},
-{id:"p3",name:"Marketing plan",cat:"Business",slides:20,price:14,bg:"#ff6b4a",fg:"#14213d"},
-{id:"p4",name:"Lecture slides",cat:"Education",slides:30,price:12,bg:"#f4efe3",fg:"#14213d"},
-{id:"p5",name:"Science fair project",cat:"Education",slides:15,price:9,bg:"#0f8a5f",fg:"#ffffff"},
-{id:"p6",name:"Thesis defense",cat:"Education",slides:28,price:16,bg:"#3b2a6b",fg:"#ffd9a0"},
-{id:"p7",name:"Wedding story",cat:"Personal",slides:22,price:11,bg:"#f6d5d0",fg:"#5b1d2b"},
-{id:"p8",name:"Annual report",cat:"Business",slides:32,price:22,bg:"#1b1b1b",fg:"#7ee0b8"}
+{id:"p1",name:"Startup pitch deck",cat:"Business",slides:18,price:19,bg:"#0f1b2d",fg:"#93c5fd"},
+{id:"p2",name:"Quarterly review",cat:"Business",slides:24,price:15,bg:"#1d4ed8",fg:"#ffffff"},
+{id:"p3",name:"Marketing plan",cat:"Business",slides:20,price:14,bg:"#e0e7ff",fg:"#1e3a8a"},
+{id:"p4",name:"Lecture slides",cat:"Education",slides:30,price:12,bg:"#f1f5f9",fg:"#0f1b2d"},
+{id:"p5",name:"Science fair project",cat:"Education",slides:15,price:9,bg:"#0f766e",fg:"#ffffff"},
+{id:"p6",name:"Thesis defense",cat:"Education",slides:28,price:16,bg:"#334155",fg:"#e2e8f0"},
+{id:"p7",name:"Wedding story",cat:"Personal",slides:22,price:11,bg:"#fdf2f0",fg:"#7f1d1d"},
+{id:"p8",name:"Annual report",cat:"Business",slides:32,price:22,bg:"#1e293b",fg:"#fbbf24"}
 ];
 let cart=[],cat="All",cid=0;
 try{cart=JSON.parse(localStorage.getItem("ds_cart")||"[]")}catch(e){}
