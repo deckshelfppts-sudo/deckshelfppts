@@ -315,7 +315,7 @@ function openCart(){$("#drawer").classList.add("open");$("#drawer").setAttribute
 function closeCart(){$("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");$("#scrim").classList.remove("on")}
 
 const slideCount=()=>{const n=parseInt($("#cSlides").value,10);return Number.isFinite(n)?Math.min(100,Math.max(3,n)):3};
-function customPrice(){let p=slideCount()*20;if($("#cSpeed").value==="1")p*=1.5;return p}
+function customPrice(){let p=slideCount()*20;if($("#cSpeed").value==="1")p*=1.1;return p}
 function updCustom(){$("#cPrice").textContent=money(customPrice())}
 
 let prevView="shop";
