@@ -92,10 +92,23 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
 .upiid{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .upiid code{font-weight:700;word-break:break-all}
 @media (max-width:560px){.upi{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.hdr{display:flex;gap:8px;align-items:center}
+.cartbtn.light{background:transparent;color:var(--ink);border:1px solid var(--line);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-weight:700}
+.authwrap{max-width:440px;margin:40px auto 64px;display:grid;gap:16px}
+.authwrap .box{gap:12px}
+.divider{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.okmsg{color:var(--ok);font-size:13px}
+.acct{max-width:760px;margin:32px auto 64px;display:grid;gap:20px}
+.ord{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:6px;background:var(--bg)}
+.ord .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--ink);color:var(--bg)}
+.ord ul{margin:0;padding-left:18px;font-size:14px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><button class="logo" data-go="shop"><i></i>DECKSHELF</button><button class="cartbtn" id="openCart">Cart (<span id="cnt">0</span>)</button></div></header>
+<header><div class="wrap"><button class="logo" data-go="shop"><i></i>DECKSHELF</button><div class="hdr"><button class="cartbtn light" id="authBtn" type="button" data-go="signin">Sign in</button><button class="cartbtn" id="openCart">Cart (<span id="cnt">0</span>)</button></div></div></header>
 
 <main id="v-shop">
 <div class="wrap">
@@ -121,6 +134,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
 <form class="checkout" id="form" novalidate>
 <div style="display:grid;gap:20px">
 <div class="box"><h2>Your details</h2>
+<p class="note" id="guestHint" hidden style="margin:0">Have an account? <button class="linkbtn" type="button" data-go="signin">Sign in</button> to fill in your details and save your orders.</p>
 <div class="two"><label>Full name<input id="name" autocomplete="name" required></label><label>Email for delivery<input id="email" type="email" autocomplete="email" required></label><label>Phone number<input id="phone" type="tel" autocomplete="tel" required></label></div>
 <div class="err" id="e1"></div></div>
 <div class="box"><h2>Pay with UPI</h2>
@@ -153,6 +167,33 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
 <button class="btn" data-go="shop">Place another order</button>
 </div></div></main>
 
+<main id="v-signin" hidden><div class="wrap"><div class="authwrap">
+<div id="authDisabled" class="box"><h2>Sign in</h2><p class="note" style="margin:0">Sign-in is not available right now. You can still order as a guest.</p><button class="btn" type="button" data-go="shop">Back to shop</button></div>
+<form id="authForm" class="box" hidden novalidate>
+<h2 id="authTitle">Sign in</h2>
+<button class="btn ghost" id="googleBtn" type="button">Continue with Google</button>
+<div class="divider">or use your email</div>
+<label id="nameRow" hidden>Your name<input id="aName" autocomplete="name" maxlength="80"></label>
+<label>Email<input id="aEmail" type="email" autocomplete="email" required></label>
+<label>Password<input id="aPass" type="password" autocomplete="current-password" minlength="6" required></label>
+<div class="err" id="authErr" role="alert"></div>
+<div class="okmsg" id="authInfo" role="status"></div>
+<button class="btn" id="authSubmit" type="submit">Sign in</button>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><button class="linkbtn" id="authToggle" type="button">New here? Create an account</button><button class="linkbtn" id="authForgot" type="button">Forgot password?</button></div>
+</form>
+<button class="back" data-go="shop" style="margin:0">Back to shop</button>
+</div></div></main>
+
+<main id="v-account" hidden><div class="wrap"><div class="acct">
+<div class="box"><h2>My account</h2>
+<div class="note" id="acEmail"></div>
+<div class="two"><label>Full name<input id="acName" autocomplete="name" maxlength="80"></label><label>Phone number<input id="acPhone" type="tel" autocomplete="tel" maxlength="20"></label></div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="acSave" type="button">Save details</button><span class="okmsg" id="acMsg" role="status"></span></div>
+</div>
+<div class="box"><h2>Past orders</h2><div id="acOrders" class="empty">Loading…</div></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" data-go="shop">Order a deck</button><button class="btn ghost" id="acOut" type="button">Sign out</button></div>
+</div></div></main>
+
 <footer id="contact"><div class="wrap">
 <div class="contact">
 <div><h2>Questions about your order?</h2><p style="margin:6px 0 0">We reply within one working day.</p></div>
@@ -175,6 +216,7 @@ const $=s=>document.querySelector(s);
 const ORDER_WHATSAPP="919790092968",ORDER_EMAIL="deckshelfppts@gmail.com"; // used by the backup buttons: WhatsApp = country code + number, no + or spaces
 const UPI_ID="9790092968@superyes",PAYEE="DECKSHELF"; // your UPI ID
 const ORDER_ENDPOINT="https://formspree.io/f/mnpvajvk"; // Formspree form URL
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"₹"+Math.round(n).toLocaleString("en-IN");
 const PRODUCTS=[
 {id:"p1",name:"Startup pitch deck",cat:"Business",slides:18,price:19,bg:"#14213d",fg:"#ffb703"},
@@ -213,7 +255,7 @@ function addItem(item){
 }
 function renderCart(){
  $("#cnt").textContent=cart.reduce((a,i)=>a+i.qty,0);
- $("#cartList").innerHTML=cart.length?cart.map((i,k)=>`<li><div><b>${i.name}</b><small>${i.note||"Ready-made deck"} · qty ${i.qty}</small><button class="x" data-rm="${k}">Remove</button></div><b>${money(i.price*i.qty)}</b></li>`).join(""):`<li class="empty">Your cart is empty. Add a presentation to start.</li>`;
+ $("#cartList").innerHTML=cart.length?cart.map((i,k)=>`<li><div><b>${esc(i.name)}</b><small>${i.note||"Ready-made deck"} · qty ${i.qty}</small><button class="x" data-rm="${k}">Remove</button></div><b>${money(i.price*i.qty)}</b></li>`).join(""):`<li class="empty">Your cart is empty. Add a presentation to start.</li>`;
  $("#cartTotal").textContent=money(total());
  $("#toCheckout").disabled=!cart.length;
 }
@@ -223,13 +265,20 @@ function closeCart(){$("#drawer").classList.remove("open");$("#drawer").setAttri
 function customPrice(){const s=+$("#cSlides").value;let p=s*20;if($("#cSpeed").value==="1")p*=1.5;return p}
 function updCustom(){$("#cSl").textContent=$("#cSlides").value;$("#cPrice").textContent=money(customPrice())}
 
+let prevView="shop";
 function show(v){
- for(const x of ["shop","checkout","done"])$("#v-"+x).hidden=x!==v;
+ const A=window.DSAuth;
+ if(v==="signin"&&A&&A.user)v="account";
+ if(v==="account"&&!(A&&A.user))v="signin";
+ const cur=["shop","checkout","done","signin","account"].find(x=>!$("#v-"+x).hidden);
+ if((v==="signin"||v==="account")&&cur&&cur!==v&&cur!=="signin"&&cur!=="account")prevView=cur;
+ for(const x of ["shop","checkout","done","signin","account"])$("#v-"+x).hidden=x!==v;
+ if(v==="account"&&A)A.renderAccount();
  if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);
  window.scrollTo(0,0);
 }
 function lines(ul,tot){
- $(ul).innerHTML=cart.map(i=>`<li><div>${i.name}<small>${i.note||"Ready-made deck"} · qty ${i.qty}</small></div><span>${money(i.price*i.qty)}</span></li>`).join("");
+ $(ul).innerHTML=cart.map(i=>`<li><div>${esc(i.name)}<small>${i.note||"Ready-made deck"} · qty ${i.qty}</small></div><span>${money(i.price*i.qty)}</span></li>`).join("");
  $(tot).textContent=money(total());
 }
 async function sendOrder(payload){
@@ -274,7 +323,7 @@ function makeQR(){
  }
 function toCheckout(){
  if(!cart.length)return;
- closeCart();lines("#sum","#total");makeQR();$("#promo").value="";clearPromo();$("#e2").textContent="";show("checkout");
+ closeCart();lines("#sum","#total");makeQR();if(window.DSAuth)DSAuth.prefill();$("#promo").value="";clearPromo();$("#e2").textContent="";show("checkout");
 }
 const luhn=n=>{let s=0,d=false;for(let i=n.length-1;i>=0;i--){let x=+n[i];if(d){x*=2;if(x>9)x-=9}s+=x;d=!d}return s%10===0};
 function mark(el,bad){el.classList.toggle("invalid",bad);return bad}
@@ -301,6 +350,7 @@ $("#form").addEventListener("submit",e=>{
  const waUrl="https://wa.me/"+ORDER_WHATSAPP+"?text="+encodeURIComponent(msg);
  $("#waLink").href=waUrl;
  $("#mailLink").href="mailto:"+ORDER_EMAIL+"?subject="+encodeURIComponent("New order "+orderId)+"&body="+encodeURIComponent(msg);
+ if(window.DSAuth)DSAuth.saveOrder({orderId:orderId,name:customer.name,phone:customer.phone,email:customer.email,utr:utr,total:curTotal(),promo:promo?promo.code:"",discount:promo?promo.discount:0,items:cart.map(i=>({name:i.name,note:i.note||"",qty:i.qty,price:i.price,desc:i.desc||""}))});
  cart=[];save();renderCart();$("#form").reset();clearPromo();
  show("done");
  sendOrder(payload);
@@ -335,6 +385,189 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});
 
 renderCart();updCustom();
 if(location.hash==="#checkout"&&cart.length)toCheckout();
+</script>
+<script type="module">
+// Sign-in (Google + email) and saved orders, using Firebase. Fill in firebase-config.js to turn it on.
+import { FIREBASE_CONFIG } from "./firebase-config.js";
+
+const q = s => document.querySelector(s);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = n => "\u20B9" + Math.round(n).toLocaleString("en-IN");
+
+const configured = FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && !/^PASTE/i.test(FIREBASE_CONFIG.apiKey) && !/^PASTE/i.test(FIREBASE_CONFIG.projectId || "PASTE");
+
+if (configured) {
+  try {
+    const V = "10.14.1", base = "https://www.gstatic.com/firebasejs/" + V + "/";
+    const [{ initializeApp }, A, F] = await Promise.all([
+      import(base + "firebase-app.js"),
+      import(base + "firebase-auth.js"),
+      import(base + "firebase-firestore.js"),
+    ]);
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = A.getAuth(app);
+    const db = F.getFirestore(app);
+
+    const state = { user: null, profile: {}, mode: "signin" };
+    const api = (window.DSAuth = {
+      get user() { return state.user; },
+      prefill() {
+        if (!state.user) return;
+        const set = (id, v) => { const el = q(id); if (el && !el.value && v) el.value = v; };
+        set("#name", state.profile.name || state.user.displayName || "");
+        set("#email", state.user.email || "");
+        set("#phone", state.profile.phone || "");
+      },
+      async saveOrder(o) {
+        const u = state.user;
+        if (!u) return;
+        try {
+          await F.setDoc(F.doc(db, "users", u.uid, "orders", o.orderId), {
+            orderId: o.orderId, items: o.items, total: o.total, promo: o.promo, discount: o.discount,
+            utr: o.utr, status: "Submitted", createdAt: F.serverTimestamp(),
+          });
+          const prof = { name: o.name, phone: o.phone, email: u.email || o.email, updatedAt: F.serverTimestamp() };
+          await F.setDoc(F.doc(db, "users", u.uid), prof, { merge: true });
+          state.profile = { ...state.profile, name: o.name, phone: o.phone };
+        } catch (e) { /* the order email is the real record, so ignore */ }
+      },
+      async renderAccount() {
+        const u = state.user;
+        if (!u) return;
+        q("#acEmail").textContent = u.email || "";
+        q("#acName").value = state.profile.name || u.displayName || "";
+        q("#acPhone").value = state.profile.phone || "";
+        q("#acMsg").textContent = "";
+        const box = q("#acOrders");
+        box.className = "empty"; box.textContent = "Loading\u2026";
+        try {
+          const snap = await F.getDocs(F.query(F.collection(db, "users", u.uid, "orders"), F.orderBy("createdAt", "desc"), F.limit(50)));
+          const rows = snap.docs.map(d => d.data());
+          rows.sort((a, b) => ts(b.createdAt) - ts(a.createdAt));
+          if (!rows.length) { box.className = "empty"; box.textContent = "No orders yet."; return; }
+          box.className = "";
+          box.innerHTML = rows.map(o => {
+            const d = ts(o.createdAt);
+            const when = d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+            const items = (o.items || []).map(i => "<li>" + esc(i.name) + (i.note ? " <span class=\"note\">(" + esc(i.note) + ")</span>" : "") + " x" + esc(i.qty) + "</li>").join("");
+            return '<div class="ord"><div class="top"><b>' + esc(o.orderId) + '</b><span class="badge">' + esc(o.status || "Submitted") + '</span></div>' +
+              '<div class="note">' + esc(when) + (o.promo ? " \u00B7 Promo " + esc(o.promo) : "") + '</div><ul>' + items + '</ul>' +
+              '<div style="display:flex;justify-content:space-between"><span class="note">UTR ' + esc(o.utr || "") + '</span><b>' + inr(o.total || 0) + '</b></div></div>';
+          }).join("");
+        } catch (e) { box.className = "empty"; box.textContent = "Could not load your orders. Please try again later."; }
+      },
+    });
+    const ts = t => (t && t.toDate ? t.toDate().getTime() : t && t.seconds ? t.seconds * 1000 : 0);
+
+    q("#authDisabled").hidden = true;
+    q("#authForm").hidden = false;
+
+    const err = m => { q("#authErr").textContent = m || ""; q("#authInfo").textContent = ""; };
+    const info = m => { q("#authInfo").textContent = m || ""; q("#authErr").textContent = ""; };
+    const friendly = e => {
+      switch (e && e.code) {
+        case "auth/invalid-credential": case "auth/wrong-password": case "auth/user-not-found": return "Wrong email or password.";
+        case "auth/email-already-in-use": return "An account with this email already exists. Try signing in instead.";
+        case "auth/weak-password": return "Password must be at least 6 characters.";
+        case "auth/invalid-email": return "Enter a valid email address.";
+        case "auth/popup-blocked": return "Your browser blocked the Google window. Allow pop-ups and try again, or use email.";
+        case "auth/unauthorized-domain": return "This website is not yet allowed for Google sign-in. (Owner: add the site address in Firebase, Authentication, Settings, Authorized domains.)";
+        case "auth/network-request-failed": return "Network problem. Check your internet and try again.";
+        case "auth/too-many-requests": return "Too many tries. Please wait a few minutes and try again.";
+        case "auth/popup-closed-by-user": case "auth/cancelled-popup-request": return "";
+        default: return "Something went wrong. Please try again.";
+      }
+    };
+
+    const setMode = m => {
+      state.mode = m;
+      const create = m === "create";
+      q("#authTitle").textContent = create ? "Create account" : "Sign in";
+      q("#authSubmit").textContent = create ? "Create account" : "Sign in";
+      q("#authToggle").textContent = create ? "Already have an account? Sign in" : "New here? Create an account";
+      q("#nameRow").hidden = !create;
+      q("#authForgot").hidden = create;
+      q("#aPass").autocomplete = create ? "new-password" : "current-password";
+      err("");
+    };
+    setMode("signin");
+    q("#authToggle").onclick = () => setMode(state.mode === "signin" ? "create" : "signin");
+
+    const afterSignIn = () => {
+      if (typeof prevView !== "undefined" && prevView === "checkout" && cart.length) toCheckout(); else show("shop");
+    };
+
+    q("#googleBtn").onclick = async () => {
+      err("");
+      try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); afterSignIn(); }
+      catch (e) { err(friendly(e)); }
+    };
+
+    q("#authForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = q("#aEmail").value.trim(), pass = q("#aPass").value, name = q("#aName").value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("Enter a valid email address.");
+      if (pass.length < 6) return err("Password must be at least 6 characters.");
+      if (state.mode === "create" && !name) return err("Enter your name.");
+      const btn = q("#authSubmit"), label = btn.textContent;
+      btn.disabled = true; btn.textContent = "Please wait\u2026"; err("");
+      try {
+        if (state.mode === "create") {
+          const cred = await A.createUserWithEmailAndPassword(auth, email, pass);
+          try { await A.updateProfile(cred.user, { displayName: name }); } catch (x) {}
+          state.profile.name = name;
+          try { await F.setDoc(F.doc(db, "users", cred.user.uid), { name, email, updatedAt: F.serverTimestamp() }, { merge: true }); } catch (x) {}
+        } else {
+          await A.signInWithEmailAndPassword(auth, email, pass);
+        }
+        q("#authForm").reset();
+        paintHeader();
+        afterSignIn();
+      } catch (x) { err(friendly(x)); }
+      btn.disabled = false; btn.textContent = label;
+    });
+
+    q("#authForgot").onclick = async () => {
+      const email = q("#aEmail").value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("Type your email above first, then tap Forgot password.");
+      try { await A.sendPasswordResetEmail(auth, email); info("If an account exists for that email, a reset link is on its way."); }
+      catch (x) { err(friendly(x)); }
+    };
+
+    q("#acSave").onclick = async () => {
+      const u = state.user; if (!u) return;
+      const name = q("#acName").value.trim(), phone = q("#acPhone").value.trim();
+      try {
+        await F.setDoc(F.doc(db, "users", u.uid), { name, phone, email: u.email || "", updatedAt: F.serverTimestamp() }, { merge: true });
+        state.profile = { ...state.profile, name, phone };
+        q("#acMsg").textContent = "Saved.";
+        paintHeader();
+      } catch (x) { q("#acMsg").textContent = "Could not save. Please try again."; }
+    };
+    q("#acOut").onclick = async () => { try { await A.signOut(auth); } catch (x) {} show("shop"); };
+
+    function paintHeader() {
+      const u = state.user, b = q("#authBtn");
+      if (!b) return;
+      const nm = u ? (state.profile.name || u.displayName || u.email || "Account").split(" ")[0] : "";
+      b.textContent = u ? "Hi, " + nm : "Sign in";
+      const hint = q("#guestHint"); if (hint) hint.hidden = !!u;
+    }
+
+    A.onAuthStateChanged(auth, async u => {
+      state.user = u; state.profile = {};
+      if (u) {
+        try { const d = await F.getDoc(F.doc(db, "users", u.uid)); if (d.exists()) state.profile = d.data() || {}; } catch (x) {}
+      }
+      paintHeader();
+      if (!q("#v-account").hidden) { if (u) api.renderAccount(); else show("shop"); }
+      if (u && !q("#v-checkout").hidden) api.prefill();
+    });
+    paintHeader();
+  } catch (e) {
+    console.warn("Sign-in could not start:", e);
+  }
+}
 </script>
 </body>
 </html>
