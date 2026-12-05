@@ -310,8 +310,8 @@ $("#form").addEventListener("submit",async e=>{
    }catch(x){return fail("We could not confirm your payment automatically. Please contact us and quote Payment ID "+resp.razorpay_payment_id)}
    $("#oid").textContent=orderId;$("#oem").textContent=customer.email;
    lines("#dsum","#dtot");$("#dtot").textContent=amountText;
-   const msg=["New PAID order "+orderId,"Name: "+customer.name,"Email: "+customer.email,"Phone: "+customer.phone,"Razorpay Payment ID: "+resp.razorpay_payment_id].concat(order.promo?["Promo code: "+order.promo+" (-"+money(order.discount)+")"]:[],[""]).concat(cart.map(i=>"- "+i.name+" ("+(i.note||"")+") x"+i.qty+" = "+money(i.price*i.qty)+(i.desc?" | Details: "+i.desc:"")),["","Total paid: "+amountText]).join("\n");
-   const payload={_subject:"New PAID order "+orderId,orderId:orderId,name:customer.name,email:customer.email,phone:customer.phone,paymentId:resp.razorpay_payment_id,promo:order.promo||"",total:amountText,details:msg};
+   const msg=["New PAID order "+orderId,"Name: "+customer.name,"Email: "+customer.email,"Phone: "+customer.phone,"Razorpay Payment ID: "+resp.razorpay_payment_id].concat(order.promo?["Promo code: "+order.promo+" (-"+money(order.discount)+")"]:[],[""]).concat(cart.map(i=>"- "+i.name+" ("+(i.note||"")+") x"+i.qty+" = "+money(i.price*i.qty)+(i.desc?"\n   Description: "+i.desc:"")),["","Total paid: "+amountText]).join("\n");
+   const payload={_subject:"New PAID order "+orderId,orderId:orderId,name:customer.name,email:customer.email,phone:customer.phone,paymentId:resp.razorpay_payment_id,promo:order.promo||"",description:cart.filter(i=>i.desc).map(i=>i.name+": "+i.desc).join("\n")||"(none)",total:amountText,details:msg};
    $("#waLink").href="https://wa.me/"+ORDER_WHATSAPP+"?text="+encodeURIComponent(msg);
    $("#mailLink").href="mailto:"+ORDER_EMAIL+"?subject="+encodeURIComponent("New PAID order "+orderId)+"&body="+encodeURIComponent(msg);
    cart=[];save();renderCart();$("#form").reset();reset();
