@@ -306,7 +306,7 @@ $("#form").addEventListener("submit",e=>{
  cart=[];save();renderCart();$("#form").reset();clearPromo();
  show("done");
  sendOrder(payload);
- fetch("/api/notify-whatsapp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:msg})}).catch(()=>{});
+ fetch("/api/notify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:msg})}).catch(()=>{});
 });
 $("#utr").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,12)});
 $("#copyUpi").addEventListener("click",async()=>{
