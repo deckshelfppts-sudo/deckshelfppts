@@ -154,7 +154,7 @@ footer{background:var(--bg);border-top:1px solid var(--line);color:var(--mute);p
 <label>Topic<input id="cTopic" placeholder="e.g. Q3 sales review" maxlength="80"></label>
 <label>description<input id="cdescription" placeholder="describe about your topic" maxlength="1000"></label>
 <label>Number of slides (minimum 3)<input type="number" id="cSlides" min="3" max="100" step="1" value="12" inputmode="numeric"></label>
-<label>Delivery<select id="cSpeed"><option value="0">Standard, 7 days</option><option value="1">Express, 3 days (+10%)</option></select></label>
+<label>Delivery<select id="cSpeed"><option value="0">, within 3 days</option><option value="1">Express, within 24 hours (+10%)</option></select></label>
 <div class="tot"><span>Price</span><span id="cPrice"></span></div>
 <button class="btn" id="cAdd">Add custom deck to cart</button>
 </div>
@@ -441,7 +441,7 @@ $("#cAdd").onclick=()=>{
  if(!topic){$("#cTopic").classList.add("invalid");$("#cTopic").focus();return}
  $("#cTopic").classList.remove("invalid");
  const rush=$("#cSpeed").value==="1";
- addItem({id:"c"+(++cid)+Date.now(),custom:true,name:"Custom deck: "+topic,price:customPrice(),slides:slideCount(),rush:rush,desc:$("#cdescription").value.trim(),note:slideCount()+" slides, "+(rush?"rush":"standard")+" delivery"});
+ addItem({id:"c"+(++cid)+Date.now(),custom:true,name:"Custom deck: "+topic,price:customPrice(),slides:slideCount(),rush:rush,desc:$("#cdescription").value.trim(),note:slideCount()+" slides, "+(rush?"rush":"")+" delivery"});
  $("#cTopic").value="";$("#cdescription").value="";
 };
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});
