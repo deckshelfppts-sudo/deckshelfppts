@@ -323,7 +323,13 @@ function makeQR(){
  }
 function toCheckout(){
  if(!cart.length)return;
- closeCart();lines("#sum","#total");makeQR();if(window.DSAuth)DSAuth.prefill();$("#promo").value="";clearPromo();$("#e2").textContent="";show("checkout");
+ closeCart();
+ if(!(window.DSAuth&&DSAuth.user)){
+  show("signin");prevView="checkout";
+  const n=$("#authInfo");if(n)n.textContent="Please sign in to place your order. Your cart is saved.";
+  return;
+ }
+ lines("#sum","#total");makeQR();DSAuth.prefill();$("#promo").value="";clearPromo();$("#e2").textContent="";show("checkout");
 }
 const luhn=n=>{let s=0,d=false;for(let i=n.length-1;i>=0;i--){let x=+n[i];if(d){x*=2;if(x>9)x-=9}s+=x;d=!d}return s%10===0};
 function mark(el,bad){el.classList.toggle("invalid",bad);return bad}
@@ -340,6 +346,7 @@ function validate(){
 
 $("#form").addEventListener("submit",e=>{
  e.preventDefault();
+ if(!(window.DSAuth&&DSAuth.user)){show("signin");prevView="checkout";return}
  if(!validate())return;
  const customer={name:$("#name").value.trim(),email:$("#email").value.trim(),phone:$("#phone").value.trim()};
  const utr=$("#utr").value.trim(),amountText=money(curTotal());
@@ -493,7 +500,8 @@ if (configured) {
     setMode("signin");
     q("#authToggle").onclick = () => setMode(state.mode === "signin" ? "create" : "signin");
 
-    const afterSignIn = () => {
+       const afterSignIn = () => {
+      err("");
       if (typeof prevView !== "undefined" && prevView === "checkout" && cart.length) toCheckout(); else show("shop");
     };
 
@@ -561,7 +569,7 @@ if (configured) {
       }
       paintHeader();
       if (!q("#v-account").hidden) { if (u) api.renderAccount(); else show("shop"); }
-      if (u && !q("#v-checkout").hidden) api.prefill();
+      if (u && !q("#v-signin").hidden) afterSignIn();
     });
     paintHeader();
   } catch (e) {
