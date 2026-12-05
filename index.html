@@ -128,7 +128,6 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-si
 <div style="display:grid;gap:10px">
 <div><div class="note">Amount to pay</div><div class="price" id="payAmt"></div></div>
 <div><div class="note">UPI ID</div><div class="upiid"><code id="upiId">9790092968@superyes</code><button class="btn ghost" id="copyUpi" type="button">Copy</button></div></div>
-<a class="btn" id="upiLink" href="#" style="text-decoration:none;text-align:center">Open my UPI app (phone)</a>
 </div></div>
 <p class="note" style="margin:0">Scan the QR with any UPI app, or pay to the UPI ID. Enter exactly the amount shown. Then type the 12-digit UPI reference number (UTR) from your payment receipt below.</p>
 <label>UPI reference number (UTR)<input id="utr" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12-digit number from your payment app" required></label>
@@ -250,7 +249,6 @@ const serverItems=()=>cart.map(i=>({id:i.id,name:i.name,qty:i.qty,custom:!!i.cus
 function showTotals(){
  $("#total").textContent=money(curTotal());$("#payAmt").textContent=money(curTotal());
  $("#payBtn").textContent="I’ve paid "+money(curTotal())+" – submit order";
- $("#upiLink").href="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn="+encodeURIComponent(PAYEE)+"&am="+curTotal().toFixed(2)+"&cu=INR&tn="+encodeURIComponent(orderId||"");
  $("#discRow").hidden=!promo;
  if(promo){$("#discLbl").textContent="Promo "+promo.code;$("#discAmt").textContent="\u2212"+money(promo.discount)}
 }
