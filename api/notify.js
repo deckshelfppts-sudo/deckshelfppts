@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     const text = String(body.text || "").slice(0, 3500);
     // Only forward real order messages
-    if (!text.startsWith("New order ") || !text.includes("UPI reference (UTR):")) {
+    if (!text.startsWith("New PAID order ") || !text.includes("Razorpay payment ID:")) {
       return res.status(400).json({ error: "Not an order message." });
     }
 
