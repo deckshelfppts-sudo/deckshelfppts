@@ -3,5 +3,5 @@ module.exports = {
   "FLAT20": { flat: 20, minOrder: 45 },
   "DIWALI15": { percent: 15, expires: "2026-12-31" },
   "SAVE50": { flat: 50, minOrder: 200 },
-"YUGI": { Percent:40 }
+"YUGI": { flat: 80 }
 };
