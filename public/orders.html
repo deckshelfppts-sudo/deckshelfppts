@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Deckshelf Orders</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1c1a;--mute:#6f6c66;--line:#e4e1d9;--acc:#4338ca}
+@media(prefers-color-scheme:dark){:root{--bg:#151515;--card:#202020;--ink:#efede8;--mute:#9b978f;--line:#333;--acc:#8b86ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:18px 14px}h1{font-size:22px;margin:0 0 14px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.st{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.st div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:140px}
+.st small{display:block;color:var(--mute)}.st b{font-size:20px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:12px}
+table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:var(--mute)}td small{display:block;color:var(--mute)}
+td select,td input{padding:3px 5px;font-size:13px}#e{color:#b42318;margin-top:8px}
+</style></head><body><div class="w">
+<h1>Deckshelf Orders</h1>
+<div id="login"><input id="pw" type="password" placeholder="Admin password"> <button class="p" id="go">Open</button><div id="e"></div></div>
+<div id="app" hidden>
+<div class="st"><div><small>Orders</small><b id="a"></b></div><div><small>Revenue (paid)</small><b id="b"></b></div><div><small>To deliver</small><b id="c"></b></div></div>
+<input id="q" placeholder="Search…" style="width:100%;max-width:340px"> <button id="add">+ Manual order</button> <button id="rf">Refresh</button>
+<div class="tw"><table><thead><tr><th>Date</th><th>Customer</th><th>Deck</th><th>₹</th><th>Payment</th><th>Delivery</th><th>Due</th><th></th></tr></thead><tbody id="t"></tbody></table></div>
+</div></div>
+<script>
+var pw="",data=[],$=function(i){return document.getElementById(i)};
+function api(m,b){return fetch("/api/orders",{method:m,headers:{"x-admin-password":pw,"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}).then(function(r){if(r.status===401)throw 401;if(!r.ok)throw 0;return r.json()})}
+function load(){return api("GET").then(function(d){data=d;draw()})}
+function sel(o,v,f){var s=document.createElement("select");o.forEach(function(x){var e=document.createElement("option");e.textContent=x;if(x===v)e.selected=true;s.appendChild(e)});s.onchange=function(){f(s.value)};return s}
+function cell(r,t,s){var c=document.createElement("td");c.textContent=t;if(s){var m=document.createElement("small");m.textContent=s;c.appendChild(m)}r.appendChild(c);return c}
+function draw(){var q=$("q").value.toLowerCase(),t=$("t");t.textContent="";var rev=0,todo=0;
+data.forEach(function(o){if(o.pay==="Paid")rev+=o.amount;if(o.status==="New"||o.status==="In progress")todo++});
+$("a").textContent=data.length;$("b").textContent="₹"+rev.toLocaleString("en-IN");$("c").textContent=todo;
+data.filter(function(o){return !q||[o.name,o.email,o.phone,o.item,o.id].join(" ").toLowerCase().indexOf(q)>-1}).forEach(function(o){
+var r=document.createElement("tr");cell(r,o.date);cell(r,o.name||"(no name)",[o.email,o.phone].filter(Boolean).join(" · "));cell(r,o.item,o.type);cell(r,o.amount,o.id);
+var c=document.createElement("td");c.appendChild(sel(["Pending","Paid","Refunded"],o.pay,function(v){up(o,{pay:v})}));r.appendChild(c);
+c=document.createElement("td");c.appendChild(sel(["New","In progress","Delivered","Cancelled"],o.status,function(v){up(o,{status:v})}));r.appendChild(c);
+c=document.createElement("td");var d=document.createElement("input");d.type="date";d.value=o.due||"";d.onchange=function(){up(o,{due:d.value})};c.appendChild(d);r.appendChild(c);
+c=document.createElement("td");var x=document.createElement("button");x.textContent="Delete";x.onclick=function(){if(x.dataset.s){api("DELETE",{id:o.id}).then(load)}else{x.dataset.s=1;x.textContent="Tap again";setTimeout(function(){x.textContent="Delete";delete x.dataset.s},3000)}};c.appendChild(x);r.appendChild(c);t.appendChild(r)})}
+function up(o,ch){ch.id=o.id;api("PATCH",ch).then(load)}
+$("go").onclick=function(){pw=$("pw").value;load().then(function(){$("login").hidden=true;$("app").hidden=false}).catch(function(e){$("e").textContent=e===401?"Wrong password.":"Couldn’t load orders."})};
+$("q").oninput=draw;$("rf").onclick=load;
+$("add").onclick=function(){var n=window.prompt("Customer name");if(!n)return;var i=window.prompt("Deck / item");var a=window.prompt("Amount in ₹");api("POST",{name:n,item:i||"",amount:a}).then(load)};
+</script></body></html>
