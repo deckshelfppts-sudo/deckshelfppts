@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Deckshelf admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap">
+<style>
+:root{--ink:#0d0c22;--mute:#6e6d7a;--line:#e7e7e9;--soft:#f3f3f4;--bg:#fafafb;--card:#fff;--mark:#0891b2;--ok:#047857;--err:#c62828;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;letter-spacing:-.02em;font-weight:800;line-height:1.2}
+h1{font-size:20px} h2{font-size:18px} h3{font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:42px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ink)}
+input[type=color]{padding:2px;height:42px;min-width:56px}
+textarea{resize:vertical;min-height:64px}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+label{display:block;font-size:12.5px;color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-size:15px}
+.btn{border:0;background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;cursor:pointer;min-height:42px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:#fff;color:var(--err);border:1px solid #f1c4c4}
+.btn.small{padding:6px 12px;min-height:34px;font-size:13px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px}
+header.top small{color:var(--mute);display:block;font-size:12px;word-break:break-all}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:900px;margin:0 auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;white-space:nowrap;cursor:pointer;min-height:40px}
+nav.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:8px 0 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.grid{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.grid .full{grid-column:1/-1}
+@media(min-width:640px){.grid.c4{grid-template-columns:repeat(4,1fr)}.grid.c3{grid-template-columns:repeat(3,1fr)}}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:var(--mute);font-size:13px}
+.note{background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.err{color:var(--err)} .ok{color:var(--ok)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:600}
+.pill.Delivered{background:#d1fae5;color:#065f46}.pill.Cancelled,.pill.Refunded{background:#fee2e2;color:#991b1b}.pill.Inprogress{background:#dbeafe;color:#1e40af}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font-size:20px;letter-spacing:-.02em}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;vertical-align:-2px;border:1px solid var(--line)}
+ul.items{margin:6px 0;padding-left:18px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:6}
+.savebar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#login{max-width:420px;margin:12vh auto;padding:0 20px;text-align:center}
+#login p{color:var(--mute)}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{font-size:12.5px;color:var(--mute);font-weight:500}
+.tablewrap{overflow-x:auto}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.btn{transition:opacity .15s}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Deckshelf admin</h1>
+  <p>Sign in with the Google account you set as owner.</p>
+  <button class="btn" id="googleBtn">Sign in with Google</button>
+  <p id="loginMsg" class="err" role="alert"></p>
+</section>
+
+<div id="app" hidden>
+  <header class="top"><div class="wrap">
+    <div><h1>Deckshelf admin</h1><small id="who"></small></div>
+    <button class="btn ghost small" id="outBtn">Sign out</button>
+  </div></header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main><div class="wrap" id="panel"></div></main>
+  <div class="savebar" id="savebar" hidden><div class="wrap">
+    <span class="muted" id="saveMsg">You have unsaved changes.</span>
+    <button class="btn" id="saveBtn">Save changes</button>
+  </div></div>
+</div>
+
+<script type="module">
+import { FIREBASE_CONFIG } from "./firebase-config.js";
+const V = "10.14.1", base = "https://www.gstatic.com/firebasejs/" + V + "/";
+const [{ initializeApp }, A, F] = await Promise.all([
+  import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js"),
+]);
+const app = initializeApp(FIREBASE_CONFIG), auth = A.getAuth(app), db = F.getFirestore(app);
+
+const $ = s => document.querySelector(s);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = n => "\u20B9" + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-IN");
+const when = t => { const d = t && t.toDate ? t.toDate() : null; return d ? d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
+const STATUSES = ["Submitted", "In progress", "Delivered", "Cancelled", "Refunded"];
+
+// What the site uses today, shown the first time so nothing is lost.
+const DEFAULTS = {
+  products: [
+    { id: "p1", name: "Startup pitch deck", cat: "Business", slides: 18, price: 19, bg: "#0f1b2d", fg: "#93c5fd", active: true },
+    { id: "p2", name: "Quarterly review", cat: "Business", slides: 24, price: 15, bg: "#1d4ed8", fg: "#ffffff", active: true },
+    { id: "p3", name: "Marketing plan", cat: "Business", slides: 20, price: 14, bg: "#e0e7ff", fg: "#1e3a8a", active: true },
+    { id: "p4", name: "Lecture slides", cat: "Education", slides: 30, price: 12, bg: "#f1f5f9", fg: "#0f1b2d", active: true },
+    { id: "p5", name: "Science fair project", cat: "Education", slides: 15, price: 9, bg: "#0f766e", fg: "#ffffff", active: true },
+    { id: "p6", name: "Thesis defense", cat: "Education", slides: 28, price: 16, bg: "#334155", fg: "#e2e8f0", active: true },
+    { id: "p7", name: "Wedding story", cat: "Personal", slides: 22, price: 11, bg: "#fdf2f0", fg: "#7f1d1d", active: true },
+    { id: "p8", name: "Annual report", cat: "Business", slides: 32, price: 22, bg: "#1e293b", fg: "#fbbf24", active: true },
+  ],
+  promos: {
+    WELCOME10: { percent: 10 }, FLAT20: { flat: 20, minOrder: 45 }, DIWALI15: { percent: 15, expires: "2026-12-31" },
+    SAVE50: { flat: 50, minOrder: 200 }, YUGI: { flat: 80 },
+  },
+  samples: [{ title: "Get free sample", url: "sample-deck.pptx" }],
+};
+
+let cfg = null, isNew = false, dirty = false, tab = "orders";
+let promoRows = [];
+let orders = null, logins = null, filter = { q: "", status: "All" };
+
+function setDirty(v) {
+  dirty = v;
+  $("#savebar").hidden = !(v && ["prices", "promos", "samples"].includes(tab));
+  $("#saveMsg").textContent = "You have unsaved changes.";
+  $("#saveMsg").className = "muted";
+}
+
+// ---------- sign in ----------
+$("#googleBtn").onclick = async () => {
+  $("#loginMsg").textContent = "";
+  try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); }
+  catch (e) { $("#loginMsg").textContent = e.code === "auth/unauthorized-domain"
+    ? "Add this website address in Firebase: Authentication, Settings, Authorized domains." : "Sign-in did not work. Please try again."; }
+};
+$("#outBtn").onclick = () => A.signOut(auth);
+
+A.onAuthStateChanged(auth, async u => {
+  if (!u) { $("#app").hidden = true; $("#login").hidden = false; return; }
+  try {
+    await F.getDocs(F.query(F.collection(db, "users"), F.limit(1))); // only the owner may do this
+  } catch (e) {
+    $("#loginMsg").textContent = (u.email || "This account") + " is not the owner. Check the owner email in your Firebase rules.";
+    await A.signOut(auth); return;
+  }
+  $("#who").textContent = u.email;
+  $("#login").hidden = true; $("#app").hidden = false;
+  await loadConfig();
+  buildTabs(); go("orders");
+});
+
+async function loadConfig() {
+  const d = await F.getDoc(F.doc(db, "config", "shop"));
+  isNew = !d.exists();
+  cfg = isNew ? structuredClone(DEFAULTS) : JSON.parse(d.data().json);
+  cfg.products = cfg.products || []; cfg.promos = cfg.promos || {}; cfg.samples = cfg.samples || [];
+  promoRows = Object.keys(cfg.promos).map(k => ({ code: k, ...cfg.promos[k] }));
+}
+
+// ---------- tabs ----------
+const TABS = [["orders", "Orders"], ["prices", "Prices"], ["promos", "Promos"], ["samples", "Samples"], ["logins", "Logins"]];
+function buildTabs() {
+  $("#tabs").innerHTML = TABS.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join("");
+  $("#tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); };
+}
+function go(t) {
+  tab = t; buildTabs(); setDirty(dirty);
+  ({ orders: viewOrders, prices: viewPrices, promos: viewPromos, samples: viewSamples, logins: viewLogins })[t]();
+}
+const newBanner = () => isNew ? `<div class="note">Your prices, promos and samples have not been saved here yet. This is what your website uses now. Tap <b>Save changes</b> once and the website will follow this page from then on.</div>` : "";
+
+// ---------- orders ----------
+async function viewOrders() {
+  const p = $("#panel");
+  if (!orders) {
+    p.innerHTML = `<p class="muted">Loading orders\u2026</p>`;
+    try {
+      const [os, us] = await Promise.all([F.getDocs(F.query(F.collectionGroup(db, "orders"), F.limit(500))), F.getDocs(F.collection(db, "users"))]);
+      const users = {}; us.forEach(d => users[d.id] = d.data());
+      orders = os.docs.map(d => ({ ref: d.ref, uid: d.ref.parent.parent.id, ...d.data() }))
+        .map(o => ({ ...o, user: users[o.uid] || {} }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    } catch (e) { p.innerHTML = `<p class="err">Could not load orders. Make sure you published the new Firebase rules.</p>`; return; }
+  }
+  const q = filter.q.toLowerCase();
+  const list = orders.filter(o => (filter.status === "All" || (o.status || "Submitted") === filter.status) &&
+    (!q || [o.orderId, o.user.name, o.user.email, o.user.phone, o.utr, o.promo].join(" ").toLowerCase().includes(q)));
+  const counted = orders.filter(o => !["Cancelled", "Refunded"].includes(o.status));
+  const rev = counted.reduce((a, o) => a + (+o.total || 0), 0);
+  const open = orders.filter(o => (o.status || "Submitted") === "Submitted" || o.status === "In progress").length;
+  p.innerHTML = `
+    <div class="stats"><div><span class="muted">Orders</span><b>${orders.length}</b></div><div><span class="muted">To deliver</span><b>${open}</b></div><div><span class="muted">Sales</span><b>${inr(rev)}</b></div></div>
+    <div class="card"><div class="grid">
+      <label class="full">Search<input id="fq" value="${esc(filter.q)}" placeholder="Order id, name, email, payment id"></label>
+      <label>Status<select id="fs">${["All", ...STATUSES].map(s => `<option ${s === filter.status ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <div style="align-self:end"><button class="btn ghost" id="csv">Download CSV</button></div>
+    </div></div>
+    ${list.length ? list.map((o, i) => orderCard(o, i)).join("") : `<p class="muted">No orders match.</p>`}`;
+  $("#fq").oninput = e => { filter.q = e.target.value; clearTimeout(window._t); window._t = setTimeout(async () => { await viewOrders(); const f = $("#fq"); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 250); };
+  $("#fs").onchange = e => { filter.status = e.target.value; viewOrders(); };
+  $("#csv").onclick = () => exportCsv(list);
+  p.querySelectorAll("[data-st]").forEach(el => el.onchange = async () => {
+    const o = list[+el.dataset.st];
+    try { await F.updateDoc(o.ref, { status: el.value, statusUpdatedAt: F.serverTimestamp() }); o.status = el.value; viewOrders(); }
+    catch (e) { alert("Could not update this order."); }
+  });
+  p.querySelectorAll("[data-note]").forEach(el => el.onchange = async () => {
+    const o = list[+el.dataset.note];
+    try { await F.updateDoc(o.ref, { adminNote: el.value }); o.adminNote = el.value; el.style.borderColor = "var(--ok)"; }
+    catch (e) { alert("Could not save the note."); }
+  });
+}
+function orderCard(o, i) {
+  const st = o.status || "Submitted", u = o.user;
+  return `<div class="card">
+    <div class="row"><h3>${esc(o.orderId)}</h3><span class="pill ${st.replace(/ /g, "")}">${esc(st)}</span></div>
+    <div class="muted">${esc(when(o.createdAt))}</div>
+    <p style="margin:8px 0 4px"><b>${esc(u.name || "No name")}</b><br><span class="muted">${esc(u.email || "")}${u.phone ? " \u00B7 " + esc(u.phone) : ""}</span></p>
+    <ul class="items">${(o.items || []).map(it => `<li>${esc(it.name)}${it.note ? ` <span class="muted">(${esc(it.note)})</span>` : ""} \u00D7${esc(it.qty)} \u2013 ${inr(it.price)}${it.desc ? `<br><span class="muted">${esc(it.desc)}</span>` : ""}</li>`).join("")}</ul>
+    <div class="row"><span class="muted">Payment ${esc(o.utr || "")}${o.promo ? " \u00B7 Promo " + esc(o.promo) + " (\u2212" + inr(o.discount) + ")" : ""}</span><b>${inr(o.total)}</b></div>
+    <div class="grid" style="margin-top:10px">
+      <label>Status<select data-st="${i}">${STATUSES.map(s => `<option ${s === st ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label>Your note<textarea data-note="${i}" placeholder="Only you can see this">${esc(o.adminNote || "")}</textarea></label>
+    </div></div>`;
+}
+function exportCsv(list) {
+  const cell = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const rows = [["Order id", "Date", "Name", "Email", "Phone", "Items", "Promo", "Discount", "Total", "Payment id", "Status", "Note"]];
+  list.forEach(o => rows.push([o.orderId, when(o.createdAt), o.user.name, o.user.email, o.user.phone,
+    (o.items || []).map(i => i.name + " x" + i.qty).join("; "), o.promo, o.discount, o.total, o.utr, o.status || "Submitted", o.adminNote]));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = "deckshelf-orders.csv"; a.click();
+}
+
+// ---------- prices ----------
+function viewPrices() {
+  const cats = [...new Set(cfg.products.map(p => p.cat))];
+  $("#panel").innerHTML = newBanner() + `<datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist>` +
+    cfg.products.map((p, i) => `<div class="card">
+      <div class="row"><h3><span class="sw" style="background:${esc(p.bg)}"></span> ${esc(p.name || "New product")}</h3>
+        <label class="row" style="gap:8px;margin:0"><input type="checkbox" data-f="active" data-i="${i}" ${p.active !== false ? "checked" : ""}> Show on website</label></div>
+      <div class="grid c4" style="margin-top:10px">
+        <label class="full">Name<input data-f="name" data-i="${i}" value="${esc(p.name)}"></label>
+        <label>Category<input data-f="cat" data-i="${i}" value="${esc(p.cat)}" list="cats"></label>
+        <label>Slides<input type="number" min="1" data-f="slides" data-i="${i}" value="${esc(p.slides)}"></label>
+        <label>Price (\u20B9)<input type="number" min="1" step="any" inputmode="decimal" data-f="price" data-i="${i}" value="${esc(p.price)}"></label>
+        <label>Card colour<input type="color" data-f="bg" data-i="${i}" value="${esc(p.bg)}"></label>
+        <label>Text colour<input type="color" data-f="fg" data-i="${i}" value="${esc(p.fg)}"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><span class="muted">Id: ${esc(p.id)}</span><button class="btn danger small" data-del="${i}">Remove</button></div>
+    </div>`).join("") + `<button class="btn ghost" id="addP">Add a product</button>
+    <p class="muted">Remove deletes a product for good. To hide it for a while, untick Show on website. Custom-deck pricing (\u20B915 per slide) is not on this page.</p>`;
+  $("#panel").oninput = $("#panel").onchange = e => {
+    const t = e.target, f = t.dataset.f; if (!f || tab !== "prices") return;
+    const p = cfg.products[+t.dataset.i];
+    p[f] = t.type === "checkbox" ? t.checked : (t.type === "number" ? +t.value : t.value);
+    setDirty(true);
+  };
+  $("#panel").onclick = e => {
+    const d = e.target.closest("[data-del]");
+    if (d && confirm("Remove " + cfg.products[+d.dataset.del].name + " from the website?")) { cfg.products.splice(+d.dataset.del, 1); setDirty(true); viewPrices(); }
+    if (e.target.id === "addP") {
+      const n = Math.max(0, ...cfg.products.map(p => parseInt(String(p.id).replace(/\D/g, "")) || 0)) + 1;
+      cfg.products.push({ id: "p" + n, name: "New deck", cat: cats[0] || "Business", slides: 10, price: 10, bg: "#0f1b2d", fg: "#ffffff", active: true });
+      setDirty(true); viewPrices(); window.scrollTo(0, document.body.scrollHeight);
+    }
+  };
+}
+
+// ---------- promos ----------
+function viewPromos() {
+  $("#panel").innerHTML = newBanner() + `<p class="muted">Customers type the code at checkout. The price is always checked again on the server.</p>` +
+    promoRows.map((r, i) => `<div class="card">
+      <div class="grid c4">
+        <label>Code<input data-f="code" data-i="${i}" value="${esc(r.code)}" autocapitalize="characters"></label>
+        <label>Type<select data-f="type" data-i="${i}"><option value="percent" ${r.percent != null ? "selected" : ""}>Percent off</option><option value="flat" ${r.percent == null ? "selected" : ""}>Rupees off</option></select></label>
+        <label>${r.percent != null ? "Percent" : "Rupees"}<input type="number" min="1" step="any" inputmode="decimal" data-f="value" data-i="${i}" value="${esc(r.percent != null ? r.percent : r.flat)}"></label>
+        <label>Minimum order (\u20B9)<input type="number" min="0" step="any" inputmode="decimal" data-f="minOrder" data-i="${i}" value="${esc(r.minOrder || "")}" placeholder="None"></label>
+        <label>Last day<input type="date" data-f="expires" data-i="${i}" value="${esc(r.expires || "")}"></label>
+        <label class="row" style="align-self:end;gap:8px;justify-content:flex-start"><input type="checkbox" data-f="active" data-i="${i}" ${r.active !== false ? "checked" : ""}> Active</label>
+      </div>
+      <div style="margin-top:10px"><button class="btn danger small" data-del="${i}">Remove code</button></div>
+    </div>`).join("") + `<button class="btn ghost" id="addPr">Add a promo code</button>`;
+  $("#panel").oninput = $("#panel").onchange = e => {
+    const t = e.target, f = t.dataset.f; if (!f || tab !== "promos") return;
+    const r = promoRows[+t.dataset.i];
+    if (f === "type") { const v = r.percent != null ? r.percent : r.flat; delete r.percent; delete r.flat; r[t.value] = v || 10; setDirty(true); viewPromos(); return; }
+    if (f === "value") { if (r.percent != null) r.percent = +t.value; else r.flat = +t.value; }
+    else if (f === "active") r.active = t.checked;
+    else if (f === "minOrder") { if (+t.value > 0) r.minOrder = +t.value; else delete r.minOrder; }
+    else if (f === "expires") { if (t.value) r.expires = t.value; else delete r.expires; }
+    else r[f] = t.value.toUpperCase().replace(/\s/g, "");
+    setDirty(true);
+  };
+  $("#panel").onclick = e => {
+    const d = e.target.closest("[data-del]");
+    if (d && confirm("Remove code " + promoRows[+d.dataset.del].code + "?")) { promoRows.splice(+d.dataset.del, 1); setDirty(true); viewPromos(); }
+    if (e.target.id === "addPr") { promoRows.push({ code: "NEWCODE", percent: 10 }); setDirty(true); viewPromos(); window.scrollTo(0, document.body.scrollHeight); }
+  };
+}
+
+// ---------- samples ----------
+function viewSamples() {
+  $("#panel").innerHTML = newBanner() + `<p class="muted">Each sample becomes a download button in the "See a sample before you order" box. Remove all of them to hide the box.
+    Use a link that starts with https:// (for example a Google Drive link set to "Anyone with the link"), or a file name such as sample-deck.pptx that you uploaded to GitHub.</p>` +
+    cfg.samples.map((s, i) => `<div class="card"><div class="grid">
+      <label>Button text<input data-f="title" data-i="${i}" value="${esc(s.title)}"></label>
+      <label>Link or file name<input data-f="url" data-i="${i}" value="${esc(s.url)}" inputmode="url"></label>
+      <div class="full"><button class="btn danger small" data-del="${i}">Remove sample</button></div></div></div>`).join("") +
+    `<button class="btn ghost" id="addS">Add a sample</button>`;
+  $("#panel").oninput = e => { const t = e.target; if (!t.dataset.f || tab !== "samples") return; cfg.samples[+t.dataset.i][t.dataset.f] = t.value.trim(); setDirty(true); };
+  $("#panel").onclick = e => {
+    const d = e.target.closest("[data-del]");
+    if (d && confirm("Remove this sample from the website?")) { cfg.samples.splice(+d.dataset.del, 1); setDirty(true); viewSamples(); }
+    if (e.target.id === "addS") { cfg.samples.push({ title: "Free sample", url: "" }); setDirty(true); viewSamples(); }
+  };
+}
+
+// ---------- logins ----------
+async function viewLogins() {
+  const p = $("#panel");
+  if (!logins) {
+    p.innerHTML = `<p class="muted">Loading\u2026</p>`;
+    try { logins = (await F.getDocs(F.query(F.collection(db, "loginActivity"), F.orderBy("at", "desc"), F.limit(200)))).docs.map(d => d.data()); }
+    catch (e) { p.innerHTML = `<p class="err">Could not load login activity. Make sure you published the new Firebase rules.</p>`; return; }
+  }
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  const today = logins.filter(l => l.at && l.at.toDate() >= day).length;
+  const people = new Set(logins.map(l => l.uid)).size;
+  const dev = ua => /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
+  p.innerHTML = `<div class="stats"><div><span class="muted">Today</span><b>${today}</b></div><div><span class="muted">People</span><b>${people}</b></div><div><span class="muted">Shown</span><b>${logins.length}</b></div></div>
+    <p class="muted">Sign-ins from now on are recorded here (latest 200). Older sign-ins are not available.</p>
+    ${logins.length ? `<div class="card tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>How</th></tr></thead><tbody>${logins.map(l => `<tr><td>${esc(when(l.at))}</td><td><b>${esc(l.name || "")}</b><br><span class="muted">${esc(l.email)}</span></td><td>${esc(l.method)}<br><span class="muted">${esc(dev(l.device || ""))}</span></td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No sign-ins recorded yet.</p>`}`;
+}
+
+// ---------- save ----------
+$("#saveBtn").onclick = async () => {
+  const msg = $("#saveMsg"), fail = t => { msg.textContent = t; msg.className = "err"; };
+  // check products
+  for (const p of cfg.products) {
+    if (!String(p.name).trim()) return fail("Every product needs a name.");
+    if (!(+p.price > 0)) return fail("Every product needs a price above 0 (" + p.name + ").");
+  }
+  // turn the promo rows into the saved format
+  const promos = {};
+  for (const r of promoRows) {
+    const code = String(r.code || "").trim().toUpperCase();
+    const val = r.percent != null ? r.percent : r.flat;
+    if (!code) return fail("A promo code is empty.");
+    if (promos[code]) return fail("The code " + code + " is listed twice.");
+    if (!(val > 0)) return fail("Code " + code + " needs an amount above 0.");
+    if (r.percent != null && r.percent > 100) return fail("Code " + code + " cannot be more than 100 percent.");
+    const o = {}; if (r.percent != null) o.percent = r.percent; else o.flat = r.flat;
+    if (r.minOrder) o.minOrder = r.minOrder; if (r.expires) o.expires = r.expires; if (r.active === false) o.active = false;
+    promos[code] = o;
+  }
+  const samples = cfg.samples.filter(s => s.url);
+  const bad = samples.find(s => !(/^https:\/\//.test(s.url) || /^[\w.\-]+\.(pptx|pdf)$/i.test(s.url)));
+  if (bad) return fail("A sample link must start with https:// or be a file name ending in .pptx or .pdf.");
+  const out = { products: cfg.products, promos, samples };
+  $("#saveBtn").disabled = true; msg.textContent = "Saving\u2026"; msg.className = "muted";
+  try {
+    await F.setDoc(F.doc(db, "config", "shop"), { json: JSON.stringify(out), updatedAt: F.serverTimestamp(), updatedBy: auth.currentUser.email });
+    cfg = out; isNew = false; cfg.samples = samples;
+    promoRows = Object.keys(promos).map(k => ({ code: k, ...promos[k] }));
+    dirty = false; msg.textContent = "Saved. The website now uses these settings."; msg.className = "ok";
+    setTimeout(() => { if (!dirty) $("#savebar").hidden = true; }, 2500);
+    $("#panel").querySelectorAll(".note").forEach(n => n.remove());
+  } catch (e) { fail("Could not save. Make sure you published the new Firebase rules."); }
+  $("#saveBtn").disabled = false;
+};
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>
