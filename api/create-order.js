@@ -2,12 +2,42 @@
 const PRICES = { p1: 19, p2: 15, p3: 14, p4: 12, p5: 9, p6: 16, p7: 11, p8: 22 }; // must match the website
 
 const rawPromos = require("./_promos");
-const PROMOS = {};
-for (const k of Object.keys(rawPromos)) PROMOS[k.trim().toUpperCase()] = rawPromos[k];
+const FALLBACK_PROMOS = {};
+for (const k of Object.keys(rawPromos)) FALLBACK_PROMOS[k.trim().toUpperCase()] = rawPromos[k];
+
+// Prices and promo codes are saved by the admin app in Firebase. If Firebase cannot be reached,
+// the built-in lists in this file are used instead, so checkout never stops working.
+let cache = null, cacheAt = 0;
+async function loadShop() {
+  if (cache && Date.now() - cacheAt < 15000) return cache;
+  let out = { prices: PRICES, promos: FALLBACK_PROMOS };
+  try {
+    const project = process.env.FIREBASE_PROJECT_ID || "deckshelfppts-eda67";
+    const r = await fetch("https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/config/shop");
+    if (r.ok) {
+      const cfg = JSON.parse((await r.json()).fields.json.stringValue);
+      if (Array.isArray(cfg.products) && cfg.products.length) {
+        const prices = {};
+        for (const p of cfg.products) if (p && p.id && p.active !== false && +p.price > 0) prices[p.id] = +p.price;
+        out.prices = prices;
+      }
+      if (cfg.promos && typeof cfg.promos === "object") {
+        const promos = {};
+        for (const k of Object.keys(cfg.promos)) {
+          const v = cfg.promos[k];
+          if (v && v.active !== false) promos[k.trim().toUpperCase()] = v;
+        }
+        out.promos = promos;
+      }
+    }
+  } catch (e) { /* use the built-in lists */ }
+  cache = out; cacheAt = Date.now();
+  return out;
+}
 
 const fail = (status, error) => Object.assign(new Error(error), { status });
 
-function priceCart(items) {
+function priceCart(items, PRICES) {
   if (!items.length || items.length > 30) throw fail(400, "Your cart is empty.");
   let rupees = 0;
   const names = [];
@@ -28,7 +58,7 @@ function priceCart(items) {
   return { rupees, names };
 }
 
-function applyPromo(code, subtotal) {
+function applyPromo(code, subtotal, PROMOS) {
   const key = String(code || "").trim().toUpperCase();
   if (!key) return { code: "", discount: 0, total: subtotal };
   const p = PROMOS[key];
@@ -52,8 +82,9 @@ module.exports = async (req, res) => {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     const items = Array.isArray(body.items) ? body.items : [];
     const customer = body.customer || {};
-    const { rupees, names } = priceCart(items);
-    const promo = applyPromo(body.promo, rupees);
+    const shop = await loadShop();
+    const { rupees, names } = priceCart(items, shop.prices);
+    const promo = applyPromo(body.promo, rupees, shop.promos);
 
     // Only checking a promo code: no order is created
     if (body.preview) {
